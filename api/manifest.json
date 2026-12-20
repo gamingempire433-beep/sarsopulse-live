@@ -1,0 +1,9 @@
+{
+  "name": "SarsoPulse Live - Daily Mustard Tracker",
+  "short_name": "SarsoPulse",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#fffbeb",
+  "theme_color": "#b45309",
+  "description": "Daily live mustard seed news, mandi rates & oil costing app"
+}
