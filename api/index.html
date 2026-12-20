@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#b45309" />
+  <link rel="manifest" href="/manifest.json" />
+  <title>SarsoPulse Live — Daily Mustard News & Mandi</title>
+  <style>
+    :root {
+      --primary: #b45309;
+      --primary-dark: #78350f;
+      --bg: #fffbeb;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #fde68a;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 70px; }
+    header {
+      background: linear-gradient(135deg, var(--primary-dark), var(--primary));
+      color: #fff; padding: 16px; position: sticky; top: 0; z-index: 10;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    }
+    .header-top { display: flex; justify-content: space-between; align-items: center; }
+    h1 { margin: 0; font-size: 1.25rem; }
+    .sub { font-size: 0.8rem; opacity: 0.9; margin-top: 4px; }
+    .refresh-btn {
+      background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.4);
+      color: #fff; padding: 6px 12px; border-radius: 20px; cursor: pointer; font-size: 0.85rem;
+    }
+    .tabs {
+      display: flex; background: #fff; border-bottom: 1px solid var(--border);
+      position: sticky; top: 72px; z-index: 9;
+    }
+    .tab {
+      flex: 1; padding: 12px 8px; text-align: center; font-weight: 600; font-size: 0.9rem;
+      border: none; background: none; color: var(--muted); cursor: pointer;
+      border-bottom: 3px solid transparent;
+    }
+    .tab.active { color: var(--primary); border-bottom-color: var(--primary); }
+    .container { max-width: 720px; margin: 0 auto; padding: 14px; }
+    .section { display: none; }
+    .section.active { display: block; }
+    .chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 10px; }
+    .chip {
+      padding: 6px 12px; border-radius: 20px; border: 1px solid var(--border);
+      background: #fff; font-size: 0.82rem; cursor: pointer; white-space: nowrap;
+    }
+    .chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .card {
+      background: var(--card); border: 1px solid #f3f4f6; border-radius: 12px;
+      padding: 14px; margin-bottom: 12px; box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+    }
+    .news-card a { text-decoration: none; color: inherit; display: block; }
+    .news-title { font-weight: 600; font-size: 0.98rem; line-height: 1.4; margin-bottom: 6px; }
+    .news-meta { display: flex; justify-content: space-between; font-size: 0.78rem; color: var(--muted); }
+    .badge {
+      background: #fef3c7; color: var(--primary-dark); padding: 2px 8px;
+      border-radius: 10px; font-size: 0.72rem; font-weight: 600;
+    }
+    .mandi-row { display: flex; justify-content: space-between; align-items: center; }
+    .price-big { font-size: 1.2rem; font-weight: 700; color: var(--primary-dark); }
+    .summary-box {
+      background: #fef3c7; border: 1px solid #fcd34d; border-radius: 12px;
+      padding: 12px; margin-bottom: 14px; font-size: 0.9rem;
+    }
+    label { display: block; font-size: 0.85rem; font-weight: 600; margin: 10px 0 4px; }
+    input, select {
+      width: 100%; padding: 10px; border: 1px solid #d1d5db;
+      border-radius: 8px; font-size: 0.95rem; background: #fff;
+    }
+    .result-box {
+      margin-top: 16px; background: #ecfdf5; border: 1px solid #6ee7b7;
+      border-radius: 12px; padding: 14px;
+    }
+    .result-value { font-size: 1.5rem; font-weight: 800; color: #065f46; }
+    .loader { text-align: center; padding: 30px; color: var(--muted); }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-top">
+    <div>
+      <h1>🌾 SarsoPulse Live</h1>
+      <div class="sub" id="todayDate">Loading date...</div>
+    </div>
+    <button class="refresh-btn" onclick="refreshAll()">↻ Refresh</button>
+  </div>
+</header>
+
+<div class="tabs">
+  <button class="tab active" onclick="switchTab('news', this)">📰 ताज़ा न्यूज़</button>
+  <button class="tab" onclick="switchTab('mandi', this)">📊 मंडी भाव</button>
+  <button class="tab" onclick="switchTab('calc', this)">🧮 Oil Costing</button>
+</div>
+
+<div class="container">
+  <!-- TAB 1: LIVE NEWS -->
+  <div id="tab-news" class="section active">
+    <div class="chips" id="newsFilters">
+      <button class="chip active" onclick="filterNews('All', this)">All News</button>
+      <button class="chip" onclick="filterNews('Mustard', this)">Mustard</button>
+      <button class="chip" onclick="filterNews('Hindi Mandi', this)">हिंदी न्यूज़</button>
+      <button class="chip" onclick="filterNews('Edible Oil', this)">Soya & Palm Oil</button>
+    </div>
+    <div id="newsList"><div class="loader">ताज़ा खबरें लोड हो रही हैं...</div></div>
+  </div>
+
+  <!-- TAB 2: LIVE MANDI RATES -->
+  <div id="tab-mandi" class="section">
+    <div style="margin-bottom: 12px;">
+      <select id="stateSelect" onchange="loadMandi()">
+        <option value="All">सभी प्रमुख राज्य (All India)</option>
+        <option value="Rajasthan">Rajasthan</option>
+        <option value="Madhya Pradesh">Madhya Pradesh</option>
+        <option value="Uttar Pradesh">Uttar Pradesh</option>
+        <option value="Haryana">Haryana</option>
+        <option value="Bihar">Bihar</option>
+      </select>
+    </div>
+    <div id="mandiSummary"></div>
+    <div id="mandiList"><div class="loader">मंडी भाव लोड हो रहे हैं...</div></div>
+  </div>
+
+  <!-- TAB 3: COSTING CALCULATOR -->
+  <div id="tab-calc" class="section">
+    <div class="card">
+      <h3 style="margin-top:0;">Seed-to-Oil Landed Costing</h3>
+      <label>Mustard Seed Rate (₹ / Quintal)</label>
+      <input type="number" id="seedRate" value="8500" oninput="calcCost()" />
+
+      <label>Oil Recovery (%) — (Timely ~39-40%, Late ~36-37%)</label>
+      <input type="number" id="oilPct" value="38" step="0.5" oninput="calcCost()" />
+
+      <label>Mustard Cake / Khal Rate (₹ / Quintal)</label>
+      <input type="number" id="cakeRate" value="2800" oninput="calcCost()" />
+
+      <label>Crushing + Transport + Overhead (₹ / Quintal seed)</label>
+      <input type="number" id="expense" value="350" oninput="calcCost()" />
+
+      <div class="result-box">
+        <div style="font-size:0.85rem; color:#047857;">अनुमानित Loose Mustard Oil Cost:</div>
+        <div class="result-value" id="oilCostResult">₹187.50 / kg</div>
+        <div style="font-size:0.8rem; color:#065f46; margin-top:6px;" id="cakeCreditInfo"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  let allArticles = [];
+  let currentTag = 'All';
+
+  document.getElementById('todayDate').textContent = new Date().toLocaleDateString('hi-IN', {
+    weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+  });
+
+  function switchTab(id, btn) {
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.getElementById('tab-' + id).classList.add('active');
+    btn.classList.add('active');
+  }
+
+  function timeAgo(ts) {
+    if (!ts) return '';
+    const diffH = Math.floor((Date.now() - ts) / 3600000);
+    if (diffH < 1) return 'अभी-अभी';
+    if (diffH < 24) return `${diffH} घंटे पहले`;
+    return `${Math.floor(diffH / 24)} दिन पहले`;
+  }
+
+  function renderNews() {
+    const list = document.getElementById('newsList');
+    const filtered = currentTag === 'All'
+      ? allArticles
+      : allArticles.filter(a => a.tag === currentTag);
+
+    if (!filtered.length) {
+      list.innerHTML = '<div class="card">इस कैटेगरी में अभी कोई नई खबर नहीं मिली।</div>';
+      return;
+    }
+
+    list.innerHTML = filtered.map(a => `
+      <div class="card news-card">
+        <a href="${a.link}" target="_blank" rel="noopener">
+          <div style="margin-bottom:6px;"><span class="badge">${a.tag}</span></div>
+          <div class="news-title">${a.title}</div>
+          <div class="news-meta">
+            <span>${a.source}</span>
+            <span>${timeAgo(a.timestamp)}</span>
+          </div>
+        </a>
+      </div>
+    `).join('');
+  }
+
+  function filterNews(tag, btn) {
+    currentTag = tag;
+    document.querySelectorAll('#newsFilters .chip').forEach(c => c.classList.remove('active'));
+    btn.classList.add('active');
+    renderNews();
+  }
+
+  async function loadNews() {
+    const list = document.getElementById('newsList');
+    list.innerHTML = '<div class="loader">ताज़ा खबरें लोड हो रही हैं...</div>';
+    try {
+      const res = await fetch('/api/news');
+      const data = await res.json();
+      allArticles = data.articles || [];
+      renderNews();
+    } catch (e) {
+      list.innerHTML = '<div class="card">खबरें लोड करने में दिक्कत आई। कृपया Refresh करें।</div>';
+    }
+  }
+
+  async function loadMandi() {
+    const list = document.getElementById('mandiList');
+    const summary = document.getElementById('mandiSummary');
+    const state = document.getElementById('stateSelect').value;
+    list.innerHTML = '<div class="loader">मंडी भाव लोड हो रहे हैं...</div>';
+    summary.innerHTML = '';
+
+    try {
+      const res = await fetch(`/api/mandi?state=${encodeURIComponent(state)}`);
+      const data = await res.json();
+
+      if (!data.configured) {
+        list.innerHTML = `
+          <div class="summary-box">
+            <b>Live Mandi API सेटअप बाकी है:</b><br/>
+            1. <b>data.gov.in</b> पर फ्री अकाउंट बनाकर API Key कॉपी करें।<br/>
+            2. Vercel Project → Settings → Environment Variables में <code>DATA_GOV_API_KEY</code> नाम से सेव करें और Redeploy करें।
+          </div>`;
+        return;
+      }
+
+      if (!data.records || !data.records.length) {
+        list.innerHTML = '<div class="card">इस राज्य के लिए आज के नए Agmarknet भाव अभी अपडेट नहीं हुए हैं।</div>';
+        return;
+      }
+
+      summary.innerHTML = `
+        <div class="summary-box">
+          <strong>औसत Modal भाव (${state}):</strong> ₹${data.avgModal} / क्विंटल
+          <div style="font-size:0.78rem; margin-top:4px;">कुल मंडियां: ${data.count} (Source: Agmarknet)</div>
+        </div>`;
+
+      list.innerHTML = data.records.map(r => `
+        <div class="card">
+          <div class="mandi-row">
+            <div>
+              <strong>${r.market}</strong> (${r.district})
+              <div style="font-size:0.8rem; color:#6b7280;">${r.state} • ${r.variety} • ${r.date}</div>
+            </div>
+            <div style="text-align:right;">
+              <div class="price-big">₹${r.modal}</div>
+              <div style="font-size:0.75rem; color:#6b7280;">Min ₹${r.min} | Max ₹${r.max}</div>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    } catch (e) {
+      list.innerHTML = '<div class="card">मंडी डेटा लोड नहीं हो सका।</div>';
+    }
+  }
+
+  function calcCost() {
+    const seed = Number(document.getElementById('seedRate').value) || 0;
+    const oilPct = Number(document.getElementById('oilPct').value) || 38;
+    const cakeRate = Number(document.getElementById('cakeRate').value) || 0;
+    const exp = Number(document.getElementById('expense').value) || 0;
+
+    // 100 kg seed -> oilPct kg oil + ~(100 - oilPct - 2% process loss) kg cake
+    const cakeKg = Math.max(0, 100 - oilPct - 2);
+    const cakeValue = (cakeKg / 100) * cakeRate;
+    const netOilTotalCost = seed + exp - cakeValue;
+    const perKgOil = oilPct > 0 ? netOilTotalCost / oilPct : 0;
+
+    document.getElementById('oilCostResult').textContent = `₹${perKgOil.toFixed(2)} / kg`;
+    document.getElementById('cakeCreditInfo').textContent =
+      `100 kg सरसों से ~${oilPct} kg तेल + ~${cakeKg.toFixed(1)} kg खल (खल की कीमत: ₹${Math.round(cakeValue)} घटाई गई)`;
+  }
+
+  function refreshAll() {
+    loadNews();
+    loadMandi();
+  }
+
+  calcCost();
+  refreshAll();
+</script>
+</body>
+</html>
